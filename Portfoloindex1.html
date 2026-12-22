@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARCHITECTURAL PROJECT — Interactive ArchViz Building Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Introductory Loading Veil -->
+  <div id="intro-veil" class="intro-veil" aria-hidden="true">
+    <div class="intro-card">
+      <span class="intro-kicker">ARCHITECTURAL EXPLORATION</span>
+      <h1 class="intro-title">ARCHITECTURAL PROJECT</h1>
+      <p class="intro-sub">Botanical Courtyard &amp; Terrace Residences</p>
+      <div class="intro-progress-track">
+        <div id="intro-progress-bar" class="intro-progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Centered Interactive Stage -->
+  <main id="stage-viewport" class="stage-viewport" aria-label="Interactive Building Viewport">
+    <div id="camera-rig" class="camera-rig">
+      <div id="scene-frame" class="scene-frame">
+        <!-- Cross-dissolve dual image buffer so camera switches never flicker -->
+        <img id="scene-img-prev" class="scene-img scene-img-prev" alt="" aria-hidden="true" draggable="false" />
+        <img id="scene-img-active" class="scene-img scene-img-active" src="1.jpeg" alt="Verdana House Architectural Render" draggable="false" />
+
+        <!-- Ambient lighting warmth overlay -->
+        <div id="atmosphere-layer" class="atmosphere-layer"></div>
+
+        <!-- Pixel-locked SVG Floor Polygon & Beacon Layer -->
+        <svg id="floor-svg" class="floor-svg" viewBox="0 0 2942 1408" preserveAspectRatio="none" role="group" aria-label="Touchable Building Floors">
+          <defs>
+            <linearGradient id="floorFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F6DFB7" stop-opacity="0.34" />
+              <stop offset="50%" stop-color="#D4B07A" stop-opacity="0.20" />
+              <stop offset="100%" stop-color="#C67352" stop-opacity="0.28" />
+            </linearGradient>
+            <linearGradient id="floorActiveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FFE6BC" stop-opacity="0.42" />
+              <stop offset="55%" stop-color="#D4B07A" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#E6A972" stop-opacity="0.38" />
+            </linearGradient>
+            <filter id="floorGlow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#F3D299" flood-opacity="0.65" />
+            </filter>
+          </defs>
+          <g id="svg-polygons-group"></g>
+          <g id="svg-beacons-group"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Subtle Gallery Vignette Framing Building at Center -->
+    <div class="stage-vignette"></div>
+
+    <!-- Floating Cursor / Touch Floor Callout Tooltip -->
+    <div id="floor-tooltip" class="floor-tooltip" role="tooltip" aria-hidden="true">
+      <div class="tooltip-top">
+        <span id="tooltip-code" class="tooltip-code">LVL 02</span>
+        <span id="tooltip-elev" class="tooltip-elev">+7.40m</span>
+      </div>
+      <div id="tooltip-title" class="tooltip-title">Botanical Sky-Court Residences</div>
+      <div class="tooltip-meta">
+        <span id="tooltip-avail" class="tooltip-avail">4 Available</span>
+        <span class="tooltip-cta">Touch to Explore &rarr;</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Top Architectural Header HUD -->
+  <header class="hud-header">
+    <div class="brand-cluster">
+      <button id="btn-reset-home" class="brand-mark" title="Center Building &amp; Reset View">
+        <span class="brand-monogram">VH</span>
+        <div class="brand-text">
+          <span class="brand-name">VERDANA HOUSE</span>
+          <span class="brand-meta">24 BOTANICAL RESIDENCES &middot; <strong id="avail-total-count">15 AVAILABLE</strong></span>
+        </div>
+      </button>
+      <div class="camera-telemetry" aria-live="polite">
+        <span id="telemetry-cam" class="telemetry-item">CAM 01 &middot; CORNER PERSPECTIVE</span>
+        <span class="telemetry-sep">/</span>
+        <span id="telemetry-sun" class="telemetry-item">17:45 &middot; GOLDEN HOUR &middot; SW 225&deg;</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <!-- Program / Availability Filter Lens -->
+      <nav class="filter-pills" aria-label="Filter Floors by Residence Program">
+        <button class="filter-pill is-active" data-filter="all">All Floors</button>
+        <button class="filter-pill" data-filter="penthouse">Penthouses</button>
+        <button class="filter-pill" data-filter="suites">Terrace Suites</button>
+        <button class="filter-pill" data-filter="garden">Garden Brick</button>
+        <button class="filter-pill" data-filter="amenities">Amenities</button>
+      </nav>
+
+      <div class="utility-buttons">
+        <button id="btn-toggle-zones" class="hud-btn" aria-pressed="false" title="Highlight All Floor Contours (Shortcut: Z)">
+          <span class="btn-dot"></span>
+          <span>Floor Zones</span>
+        </button>
+        <button id="btn-open-gallery" class="hud-btn" title="View All 8 Architectural Renders (Shortcut: G)">
+          <span>Renders (8)</span>
+        </button>
+        <button id="btn-open-inquiry" class="hud-btn hud-btn-primary">
+          <span>Private Viewing</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Vertical Elevation Section Navigator (All 7 Floors) -->
+  <aside class="elevation-nav" aria-label="Building Floor Stack">
+    <div class="elev-nav-header">
+      <span class="mono-label">SECTION</span>
+      <span class="mono-sub">7 LEVELS</span>
+    </div>
+    <div id="elevation-stack" class="elevation-stack" role="listbox" aria-label="Select Floor">
+      <!-- Populated dynamically from data.js (RF -> LG) -->
+    </div>
+    <div class="elev-nav-footer">
+      <span class="hint-pulse"></span>
+      <span>Touch any floor on building</span>
+    </div>
+  </aside>
+
+  <!-- Bottom Centered Camera Orbit & Detail Study Dock -->
+  <footer id="bottom-dock" class="bottom-dock" aria-label="Camera Views and Stage Zoom">
+    <div class="dock-inner">
+      <div class="view-mode-tabs" role="tablist" aria-label="Camera Collection">
+        <button class="mode-tab is-active" data-group="orbit" role="tab" aria-selected="true">
+          3D Building Orbit <span class="tab-count">3</span>
+        </button>
+        <button class="mode-tab" data-group="detail" role="tab" aria-selected="false">
+          Facade Close-Ups <span class="tab-count">5</span>
+        </button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div id="camera-strip" class="camera-strip" role="toolbar" aria-label="Select Render Angle">
+        <!-- Populated dynamically with thumbnails for active group -->
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="zoom-controls" aria-label="Zoom and Framing Controls">
+        <button id="btn-zoom-out" class="icon-btn" title="Zoom Out">&minus;</button>
+        <button id="btn-zoom-reset" class="zoom-readout" title="Center Building (100%)">100%</button>
+        <button id="btn-zoom-in" class="icon-btn" title="Zoom In">+</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Right Slide-In Architectural Floor Intelligence Drawer -->
+  <aside id="floor-drawer" class="floor-drawer" aria-hidden="true" aria-label="Selected Floor Information">
+    <div class="drawer-topbar">
+      <div class="drawer-stepper">
+        <button id="btn-floor-up" class="step-btn" title="Upper Floor (Up Arrow)">&uarr; Upper</button>
+        <button id="btn-floor-down" class="step-btn" title="Lower Floor (Down Arrow)">&darr; Lower</button>
+      </div>
+      <button id="btn-close-drawer" class="close-drawer-btn" title="Close Floor Panel (Esc)">
+        <span>Close</span>
+        <span class="close-x">&times;</span>
+      </button>
+    </div>
+
+    <div id="drawer-scroll" class="drawer-scroll">
+      <!-- Level Header -->
+      <div class="drawer-hero">
+        <div class="drawer-badges">
+          <span id="drawer-code" class="badge-code">LVL 02</span>
+          <span id="drawer-avail-badge" class="badge-avail">4 Available &middot; 2 Reserved</span>
+          <span id="drawer-aspect" class="badge-outline">Parkland &amp; Atrium</span>
+        </div>
+        <h2 id="drawer-title" class="drawer-title">Botanical Sky-Court Residences</h2>
+        <p id="drawer-tagline" class="drawer-tagline"></p>
+      </div>
+
+      <!-- 4-Column Architectural Metrics Strip -->
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="metric-label">ELEVATION</span>
+          <strong id="metric-elev" class="metric-val">+7.40m</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">CEILING</span>
+          <strong id="metric-ceiling" class="metric-val">3.15m</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">FLOOR AREA</span>
+          <strong id="metric-area" class="metric-val">138–214 m&sup2;</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">LANDSCAPE</span>
+          <strong id="metric-botanical" class="metric-val">Tree Courts</strong>
+        </div>
+      </div>
+
+      <!-- Interactive Floorplate Schematic & Suite Selector -->
+      <section class="drawer-section">
+        <div class="section-head">
+          <span class="section-title">INTERACTIVE FLOORPLATE &amp; RESIDENCES</span>
+          <span class="section-hint">Select suite on plan</span>
+        </div>
+
+        <div class="blueprint-card">
+          <div class="blueprint-compass">
+            <span>N &uarr; PARKLAND FACADE</span>
+          </div>
+          <svg id="blueprint-svg" class="blueprint-svg" viewBox="0 0 400 218" aria-label="Interactive Floor Schematic">
+            <!-- Dynamically rendered blueprint floorplate & clickable suites -->
+          </svg>
+        </div>
+
+        <!-- Selected Suite Detail Card -->
+        <div id="suite-detail-card" class="suite-detail-card">
+          <div class="suite-card-top">
+            <div>
+              <span id="suite-code" class="suite-code">SUITE 201</span>
+              <h3 id="suite-name" class="suite-name">West Bougainvillea Corner</h3>
+            </div>
+            <span id="suite-status" class="suite-status">Available</span>
+          </div>
+          <div class="suite-specs-row">
+            <div class="suite-spec">
+              <span>Program</span>
+              <strong id="suite-program">3 Bed &middot; 2.5 Bath</strong>
+            </div>
+            <div class="suite-spec">
+              <span>Internal</span>
+              <strong id="suite-internal">158 m&sup2;</strong>
+            </div>
+            <div class="suite-spec">
+              <span>Terrace</span>
+              <strong id="suite-external">46 m&sup2;</strong>
+            </div>
+            <div class="suite-spec">
+              <span>Guide</span>
+              <strong id="suite-price">$2,640,000</strong>
+            </div>
+          </div>
+          <div class="suite-actions">
+            <button id="btn-inquire-suite" class="suite-cta-btn">
+              Request Dossier for <span id="suite-cta-label">SUITE 201</span> &rarr;
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Architectural Narrative & Highlights -->
+      <section class="drawer-section">
+        <div class="section-head">
+          <span class="section-title">ARCHITECTURAL SPECIFICATION</span>
+        </div>
+        <p id="drawer-description" class="drawer-description"></p>
+        <ul id="drawer-highlights" class="highlights-list"></ul>
+      </section>
+
+      <!-- Floor-Matched Close-Up Folder Renders -->
+      <section class="drawer-section">
+        <div class="section-head">
+          <span class="section-title">FLOOR PERSPECTIVES &amp; DETAIL STUDIES</span>
+          <span class="section-hint">Click to load or expand</span>
+        </div>
+        <div id="drawer-gallery" class="drawer-gallery"></div>
+      </section>
+
+      <!-- Materiality & Botanical Palette -->
+      <section class="drawer-section">
+        <div class="section-head">
+          <span class="section-title">MATERIALITY &amp; BOTANICAL PALETTE</span>
+        </div>
+        <div id="drawer-materials" class="materials-grid"></div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Full-Screen 8-Render Architectural Contact Sheet & Lightbox Modal -->
+  <div id="gallery-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-label="Architectural Render Gallery">
+    <div class="gallery-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="mono-label">PROJECT ARCHIVE &middot; 8 HIGH-RES RENDERS</span>
+          <h2 class="modal-title">Verdana House Visual Portfolio</h2>
+        </div>
+        <button id="btn-close-gallery" class="close-drawer-btn">
+          <span>Close</span><span class="close-x">&times;</span>
+        </button>
+      </div>
+      <div id="gallery-grid" class="gallery-grid">
+        <!-- Populated from all 8 folder images -->
+      </div>
+    </div>
+  </div>
+
+  <!-- High-Resolution Single Image Lightbox -->
+  <div id="lightbox-modal" class="modal-backdrop lightbox-backdrop" aria-hidden="true" role="dialog" aria-label="High Resolution Render Inspection">
+    <div class="lightbox-frame">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption" class="lightbox-caption"></span>
+        <div class="lightbox-actions">
+          <button id="btn-lightbox-stage" class="hud-btn hud-btn-primary">Open Interactive Stage</button>
+          <button id="btn-close-lightbox" class="close-drawer-btn"><span>Close</span><span class="close-x">&times;</span></button>
+        </div>
+      </div>
+      <div class="lightbox-img-wrap">
+        <img id="lightbox-img" src="" alt="High Resolution Architectural Study" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Private Viewing / Floor Dossier Inquiry Modal -->
+  <div id="inquiry-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-label="Request Private Viewing or Floor Dossier">
+    <div class="inquiry-card">
+      <div class="modal-header">
+        <div>
+          <span class="mono-label">PRIVATE CLIENT SERVICES</span>
+          <h2 class="modal-title">Request Architectural Dossier</h2>
+        </div>
+        <button id="btn-close-inquiry" class="close-drawer-btn">
+          <span>Close</span><span class="close-x">&times;</span>
+        </button>
+      </div>
+      <form id="inquiry-form" class="inquiry-form">
+        <div class="form-row">
+          <label class="form-field">
+            <span>Selected Level / Residence</span>
+            <input id="inquiry-subject" type="text" value="Verdana House — Full Building Dossier" readonly />
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label class="form-field">
+            <span>Full Name</span>
+            <input id="inquiry-name" type="text" placeholder="Elena Vance" required />
+          </label>
+          <label class="form-field">
+            <span>Email Address</span>
+            <input id="inquiry-email" type="email" placeholder="elena@studio.com" required />
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label class="form-field">
+            <span>Telephone</span>
+            <input id="inquiry-phone" type="tel" placeholder="+61 400 000 000" />
+          </label>
+          <label class="form-field">
+            <span>Preferred Appointment</span>
+            <select id="inquiry-type">
+              <option value="Display Suite Private Viewing">Display Suite Private Viewing</option>
+              <option value="Architectural Floorplans &amp; Schedule">Floorplans &amp; Finishes Schedule</option>
+              <option value="Virtual 1-on-1 Architect Walkthrough">Virtual Architect Walkthrough</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" class="inquiry-submit-btn">Send Dossier &amp; Confirm Registration &rarr;</button>
+        <p id="inquiry-feedback" class="inquiry-feedback" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
